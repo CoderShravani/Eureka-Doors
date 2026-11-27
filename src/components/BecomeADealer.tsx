@@ -78,7 +78,7 @@ export default function BecomeADealer({ onNavigateHome, onNavigate }: BecomeADea
     setErrorMessage(null);
 
     try {
-      const res = await fetch('/api/send-email', {
+      const res = await fetch('/api/dealer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

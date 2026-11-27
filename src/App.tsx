@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Phone, MessageSquare, BookOpen, CalendarRange, X } from 'lucide-react';
 import Header from './components/Header';
@@ -31,221 +31,174 @@ import DoorVideoModal from './components/DoorVideoModal';
 
 type PageView = 'home' | 'wooden-laminate-doors' | 'post-forming-doors' | 'wooden-flush-doors' | 'wooden-molded-doors' | 'pvc-panel-doors' | 'pvc-flush-doors' | 'theme-doors' | 'frames' | 'plywood' | 'architects-hub' | 'dealer-network' | 'become-a-dealer' | 'our-clients' | 'careers' | 'about-us' | 'contact';
 
+const ROUTE_ALIASES: Record<string, { view: PageView; path: string; scrollTarget?: string }> = {
+  '': { view: 'home', path: '/' },
+  'home': { view: 'home', path: '/' },
+  'hero': { view: 'home', path: '/' },
+  'products': { view: 'home', path: '/products', scrollTarget: 'products' },
+
+  'wooden-laminate-doors': { view: 'wooden-laminate-doors', path: '/wooden-laminate-doors' },
+  'wooden-laminate-doors-catalog': { view: 'wooden-laminate-doors', path: '/wooden-laminate-doors' },
+  'wooden-laminate-doors-page': { view: 'wooden-laminate-doors', path: '/wooden-laminate-doors' },
+
+  'post-forming-doors': { view: 'post-forming-doors', path: '/post-forming-doors' },
+  'post-forming-doors-catalog': { view: 'post-forming-doors', path: '/post-forming-doors' },
+  'post-forming-doors-page': { view: 'post-forming-doors', path: '/post-forming-doors' },
+  'post-form': { view: 'post-forming-doors', path: '/post-forming-doors' },
+
+  'wooden-flush-doors': { view: 'wooden-flush-doors', path: '/wooden-flush-doors' },
+  'wooden-flush-doors-catalog': { view: 'wooden-flush-doors', path: '/wooden-flush-doors' },
+  'wooden-flush-doors-page': { view: 'wooden-flush-doors', path: '/wooden-flush-doors' },
+  'flush-doors': { view: 'wooden-flush-doors', path: '/wooden-flush-doors' },
+
+  'wooden-molded-doors': { view: 'wooden-molded-doors', path: '/wooden-molded-doors' },
+  'wooden-molded-doors-catalog': { view: 'wooden-molded-doors', path: '/wooden-molded-doors' },
+  'wooden-molded-doors-page': { view: 'wooden-molded-doors', path: '/wooden-molded-doors' },
+  'molded-doors': { view: 'wooden-molded-doors', path: '/wooden-molded-doors' },
+  'frp-doors': { view: 'wooden-molded-doors', path: '/wooden-molded-doors' },
+
+  'pvc-panel-doors': { view: 'pvc-panel-doors', path: '/pvc-panel-doors' },
+  'pvc-panel-doors-catalog': { view: 'pvc-panel-doors', path: '/pvc-panel-doors' },
+  'pvc-doors': { view: 'pvc-panel-doors', path: '/pvc-panel-doors' },
+  'solid-pvc-doors': { view: 'pvc-panel-doors', path: '/pvc-panel-doors' },
+  'spvc-doors': { view: 'pvc-panel-doors', path: '/pvc-panel-doors' },
+
+  'pvc-flush-doors': { view: 'pvc-flush-doors', path: '/pvc-flush-doors' },
+  'pvc-flush-doors-catalog': { view: 'pvc-flush-doors', path: '/pvc-flush-doors' },
+  'spvcfd-doors': { view: 'pvc-flush-doors', path: '/pvc-flush-doors' },
+
+  'theme-doors': { view: 'theme-doors', path: '/theme-doors' },
+  'theme-doors-catalog': { view: 'theme-doors', path: '/theme-doors' },
+  'theme-doors-page': { view: 'theme-doors', path: '/theme-doors' },
+
+  'frames': { view: 'frames', path: '/frames' },
+  'frames-catalog': { view: 'frames', path: '/frames' },
+  'frames-page': { view: 'frames', path: '/frames' },
+  'frame': { view: 'frames', path: '/frames' },
+
+  'plywood': { view: 'plywood', path: '/plywood' },
+  'plywood-catalog': { view: 'plywood', path: '/plywood' },
+  'plywood-page': { view: 'plywood', path: '/plywood' },
+
+  'architects-hub': { view: 'architects-hub', path: '/architects-hub' },
+  'architect-hub': { view: 'architects-hub', path: '/architects-hub' },
+  'architects': { view: 'architects-hub', path: '/architects-hub' },
+  'architect': { view: 'architects-hub', path: '/architects-hub' },
+  'architects-hub-page': { view: 'architects-hub', path: '/architects-hub' },
+
+  'dealer-network': { view: 'dealer-network', path: '/dealer-network' },
+  'dealers': { view: 'dealer-network', path: '/dealer-network' },
+  'dealer-network-page': { view: 'dealer-network', path: '/dealer-network' },
+
+  'become-a-dealer': { view: 'become-a-dealer', path: '/become-a-dealer' },
+  'dealer-application': { view: 'become-a-dealer', path: '/become-a-dealer' },
+  'dealership': { view: 'become-a-dealer', path: '/become-a-dealer' },
+  'become-a-dealer-page': { view: 'become-a-dealer', path: '/become-a-dealer' },
+
+  'our-clients': { view: 'our-clients', path: '/our-clients' },
+  'clients': { view: 'our-clients', path: '/our-clients' },
+  'our-clients-page': { view: 'our-clients', path: '/our-clients' },
+
+  'careers': { view: 'careers', path: '/careers' },
+  'jobs': { view: 'careers', path: '/careers' },
+  'careers-page': { view: 'careers', path: '/careers' },
+  'career': { view: 'careers', path: '/careers' },
+
+  'about-us': { view: 'about-us', path: '/about-us' },
+  'about': { view: 'about-us', path: '/about-us' },
+  'about-us-page': { view: 'about-us', path: '/about-us' },
+  'company': { view: 'about-us', path: '/about-us' },
+
+  'contact': { view: 'contact', path: '/contact' },
+  'contact-us': { view: 'contact', path: '/contact' },
+};
+
+function resolvePathname(pathname: string): { view: PageView; path: string; scrollTarget?: string } {
+  const normalized = pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  return ROUTE_ALIASES[normalized] || { view: 'home', path: '/' };
+}
+
 export default function App() {
-  const [currentView, setCurrentView] = useState<PageView>('home');
+  const [currentView, setCurrentView] = useState<PageView>(() => {
+    if (typeof window !== 'undefined') {
+      return resolvePathname(window.location.pathname).view;
+    }
+    return 'home';
+  });
   const [isConsultationOpen, setIsConsultationOpen] = useState(false);
   const [isCollectionVideoOpen, setIsCollectionVideoOpen] = useState(false);
 
-  // Smooth scroll & page navigation handler
-  const handleScrollToSection = (sectionId: string) => {
-    // If navigating to wooden laminate doors page specifically
-    if (
-      sectionId === 'wooden-laminate-doors' ||
-      sectionId === 'wooden-laminate-doors-catalog' ||
-      sectionId === 'wooden-laminate-doors-page'
-    ) {
-      setCurrentView('wooden-laminate-doors');
+  // Handle initial direct-load scroll target (e.g. /products) & browser Back/Forward navigation
+  useEffect(() => {
+    const initialRoute = resolvePathname(window.location.pathname);
+    if (window.location.pathname !== initialRoute.path) {
+      window.history.replaceState({ view: initialRoute.view }, '', initialRoute.path);
+    }
+    if (initialRoute.scrollTarget) {
+      setTimeout(() => {
+        const el = document.getElementById(initialRoute.scrollTarget!);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 120);
+    }
+
+    const handlePopState = () => {
+      const nextRoute = resolvePathname(window.location.pathname);
+      setCurrentView(nextRoute.view);
+      if (nextRoute.scrollTarget) {
+        setTimeout(() => {
+          const el = document.getElementById(nextRoute.scrollTarget!);
+          if (el) el.scrollIntoView({ behavior: 'smooth' });
+        }, 80);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Smooth scroll & page navigation handler with separate URL per page
+  const handleScrollToSection = useCallback((sectionId: string) => {
+    const key = sectionId.replace(/^\/+|\/+$/g, '').toLowerCase();
+    const matched = ROUTE_ALIASES[key];
+
+    if (matched && !matched.scrollTarget) {
+      if (window.location.pathname !== matched.path) {
+        window.history.pushState({ view: matched.view }, '', matched.path);
+      }
+      setCurrentView(matched.view);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
-    // If navigating to post forming doors page specifically
-    if (
-      sectionId === 'post-forming-doors' ||
-      sectionId === 'post-forming-doors-catalog' ||
-      sectionId === 'post-forming-doors-page' ||
-      sectionId === 'post-form'
-    ) {
-      setCurrentView('post-forming-doors');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
+    // Navigating back to home or a section on home page (e.g. /products)
+    const targetPath = matched?.path || '/';
+    const scrollId = matched?.scrollTarget || sectionId;
+
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ view: 'home', scrollTarget: scrollId }, '', targetPath);
     }
 
-    // If navigating to wooden flush doors page specifically
-    if (
-      sectionId === 'wooden-flush-doors' ||
-      sectionId === 'wooden-flush-doors-catalog' ||
-      sectionId === 'wooden-flush-doors-page' ||
-      sectionId === 'flush-doors'
-    ) {
-      setCurrentView('wooden-flush-doors');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    // If navigating to wooden molded doors page specifically
-    if (
-      sectionId === 'wooden-molded-doors' ||
-      sectionId === 'wooden-molded-doors-catalog' ||
-      sectionId === 'wooden-molded-doors-page' ||
-      sectionId === 'molded-doors' ||
-      sectionId === 'frp-doors'
-    ) {
-      setCurrentView('wooden-molded-doors');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    // If navigating to PVC panel doors page specifically
-    if (
-      sectionId === 'pvc-panel-doors' ||
-      sectionId === 'pvc-panel-doors-catalog' ||
-      sectionId === 'pvc-doors' ||
-      sectionId === 'solid-pvc-doors' ||
-      sectionId === 'spvc-doors'
-    ) {
-      setCurrentView('pvc-panel-doors');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    // If navigating to PVC flush doors page specifically
-    if (
-      sectionId === 'pvc-flush-doors' ||
-      sectionId === 'pvc-flush-doors-catalog' ||
-      sectionId === 'spvcfd-doors'
-    ) {
-      setCurrentView('pvc-flush-doors');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    // If navigating to Theme doors page specifically
-    if (
-      sectionId === 'theme-doors' ||
-      sectionId === 'theme-doors-catalog' ||
-      sectionId === 'theme-doors-page'
-    ) {
-      setCurrentView('theme-doors');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    // If navigating to Frames page specifically
-    if (
-      sectionId === 'frames' ||
-      sectionId === 'frames-catalog' ||
-      sectionId === 'frames-page' ||
-      sectionId === 'frame'
-    ) {
-      setCurrentView('frames');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    // If navigating to Plywood page specifically
-    if (
-      sectionId === 'plywood' ||
-      sectionId === 'plywood-catalog' ||
-      sectionId === 'plywood-page'
-    ) {
-      setCurrentView('plywood');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    // If navigating to Architects Hub specifically
-    if (
-      sectionId === 'architects-hub' ||
-      sectionId === 'architect-hub' ||
-      sectionId === 'architects' ||
-      sectionId === 'architect' ||
-      sectionId === 'architects-hub-page'
-    ) {
-      setCurrentView('architects-hub');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    // If navigating to Dealer Network page specifically
-    if (
-      sectionId === 'dealer-network' ||
-      sectionId === 'dealers' ||
-      sectionId === 'dealer-network-page'
-    ) {
-      setCurrentView('dealer-network');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    // If navigating to Become a Dealer page specifically
-    if (
-      sectionId === 'become-a-dealer' ||
-      sectionId === 'dealer-application' ||
-      sectionId === 'dealership' ||
-      sectionId === 'become-a-dealer-page'
-    ) {
-      setCurrentView('become-a-dealer');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    // If navigating to Our Clients page specifically
-    if (
-      sectionId === 'our-clients' ||
-      sectionId === 'clients' ||
-      sectionId === 'our-clients-page'
-    ) {
-      setCurrentView('our-clients');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    // If navigating to Careers page specifically
-    if (
-      sectionId === 'careers' ||
-      sectionId === 'jobs' ||
-      sectionId === 'careers-page' ||
-      sectionId === 'career'
-    ) {
-      setCurrentView('careers');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    // If navigating to About Us page specifically
-    if (
-      sectionId === 'about-us' ||
-      sectionId === 'about' ||
-      sectionId === 'about-us-page' ||
-      sectionId === 'company'
-    ) {
-      setCurrentView('about-us');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    // If navigating to Contact page specifically
-    if (
-      sectionId === 'contact' ||
-      sectionId === 'contact-us'
-    ) {
-      setCurrentView('contact');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-
-    // Navigating back to home or a section on home page
     if (currentView !== 'home') {
       setCurrentView('home');
       setTimeout(() => {
-        if (sectionId === 'home' || sectionId === 'hero') {
+        if (scrollId === 'home' || scrollId === 'hero') {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
-          const el = document.getElementById(sectionId);
+          const el = document.getElementById(scrollId);
           if (el) el.scrollIntoView({ behavior: 'smooth' });
         }
       }, 80);
     } else {
-      if (sectionId === 'home' || sectionId === 'hero') {
+      if (scrollId === 'home' || scrollId === 'hero') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
-        const el = document.getElementById(sectionId);
+        const el = document.getElementById(scrollId);
         if (el) el.scrollIntoView({ behavior: 'smooth' });
       }
     }
-  };
+  }, [currentView]);
 
   // Pre-fill / open modal for site visits or bookings
   const handleOpenConsultation = () => {

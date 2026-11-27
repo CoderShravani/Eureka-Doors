@@ -27,7 +27,7 @@ export default function ContactCTA({ isModalMode = false, onCloseModal }: Contac
     
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/send-email', {
+      const res = await fetch('/api/consultation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

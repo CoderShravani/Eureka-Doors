@@ -1,5 +1,5 @@
 import { useState, FormEvent } from 'react';
-import { MapPin, Phone, Mail, ChevronRight, Facebook, Twitter, Instagram, Linkedin, Send, Check } from 'lucide-react';
+import { MapPin, Phone, Mail, ChevronRight, Facebook, Instagram, Send, Check } from 'lucide-react';
 import { showToast } from './ToastContainer';
 
 interface FooterProps {
@@ -10,6 +10,7 @@ interface FooterProps {
 export default function Footer({ onNavigate, onOpenConsultation }: FooterProps) {
   const currentYear = new Date().getFullYear();
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -20,9 +21,10 @@ export default function Footer({ onNavigate, onOpenConsultation }: FooterProps) 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!formData.name || !formData.email) return;
+    setFormError(null);
 
     try {
-      await fetch('/api/send-email', {
+      const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -33,16 +35,21 @@ export default function Footer({ onNavigate, onOpenConsultation }: FooterProps) 
           message: formData.message
         })
       });
-    } catch (err) {
-      console.error(err);
-    }
 
-    setFormSubmitted(true);
-    showToast('Your quick contact message has been sent successfully!', 'Message Sent');
-    setTimeout(() => {
-      setFormSubmitted(false);
-      setFormData({ name: '', email: '', phone: '', message: '' });
-    }, 4000);
+      if (!res.ok) {
+        throw new Error('Failed to send quick contact message.');
+      }
+
+      setFormSubmitted(true);
+      showToast('Your quick contact message has been sent successfully!', 'Message Sent');
+      setTimeout(() => {
+        setFormSubmitted(false);
+        setFormData({ name: '', email: '', phone: '', message: '' });
+      }, 4000);
+    } catch (err: any) {
+      console.error(err);
+      setFormError(err?.message || 'Unable to send message right now. Please try again later.');
+    }
   };
 
   const productLinks = [
@@ -87,28 +94,12 @@ export default function Footer({ onNavigate, onOpenConsultation }: FooterProps) 
                 <Facebook className="w-4 h-4 fill-current" />
               </a>
               <a
-                href="#twitter"
-                onClick={(e) => e.preventDefault()}
-                className="w-8 h-8 rounded bg-[#1da1f2] hover:opacity-90 flex items-center justify-center text-white transition-opacity shadow-xs"
-                title="Twitter"
-              >
-                <Twitter className="w-4 h-4 fill-current" />
-              </a>
-              <a
                 href="#instagram"
                 onClick={(e) => e.preventDefault()}
                 className="w-8 h-8 rounded bg-[#e1306c] hover:opacity-90 flex items-center justify-center text-white transition-opacity shadow-xs"
                 title="Instagram"
               >
                 <Instagram className="w-4 h-4" />
-              </a>
-              <a
-                href="#linkedin"
-                onClick={(e) => e.preventDefault()}
-                className="w-8 h-8 rounded bg-[#0077b5] hover:opacity-90 flex items-center justify-center text-white transition-opacity shadow-xs"
-                title="LinkedIn"
-              >
-                <Linkedin className="w-4 h-4 fill-current" />
               </a>
             </div>
           </div>
@@ -219,6 +210,9 @@ export default function Footer({ onNavigate, onOpenConsultation }: FooterProps) 
                     className="w-full bg-[#071322] border border-slate-600/80 text-white placeholder-slate-400 text-xs px-3 py-2 rounded focus:outline-none focus:border-amber-400 transition-colors resize-none"
                   />
                 </div>
+                {formError && (
+                  <p className="text-[11px] text-red-400 font-medium">{formError}</p>
+                )}
                 <button
                   type="submit"
                   className="px-6 py-2 bg-[#e63946] hover:bg-[#d62828] text-white text-xs font-black tracking-wider uppercase rounded transition-colors shadow-sm cursor-pointer"

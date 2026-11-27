@@ -195,7 +195,7 @@ export default function Careers({ onNavigateHome }: CareersProps) {
       payload.append('coverNote', formData.coverNote);
       payload.append('resume', resumeFile);
 
-      const res = await fetch('/api/send-email', {
+      const res = await fetch('/api/careers', {
         method: 'POST',
         body: payload
       });

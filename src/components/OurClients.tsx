@@ -196,13 +196,6 @@ const INDUSTRY_CATEGORIES: IndustryCategory[] = [
     icon: Hospital,
     bgImage: 'https://images.unsplash.com/photo-1587351021759-3e566b6af7cc?auto=format&fit=crop&w=600&q=80',
   },
-  {
-    id: 'corporate',
-    title: 'Corporate',
-    description: 'Corporate Houses & Business Organizations',
-    icon: Briefcase,
-    bgImage: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80',
-  },
 ];
 
 // Featured Clients Carousel Data
@@ -362,7 +355,7 @@ export default function OurClients({ onOpenConsultation, onNavigateHome }: OurCl
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {INDUSTRY_CATEGORIES.map((cat) => {
             const Icon = cat.icon;
             return (
@@ -477,7 +470,7 @@ export default function OurClients({ onOpenConsultation, onNavigateHome }: OurCl
                     : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
                 }`}
               >
-                Government
+                Government ({GOVERNMENT_LIST.length})
               </button>
 
               <button
@@ -488,7 +481,7 @@ export default function OurClients({ onOpenConsultation, onNavigateHome }: OurCl
                     : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
                 }`}
               >
-                Hospitals
+                Hospitals ({HOSPITALS_LIST.length})
               </button>
             </div>
 
